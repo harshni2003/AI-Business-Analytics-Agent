@@ -1,0 +1,183 @@
+
+import streamlit as st
+import pandas as pd
+import altair as alt
+
+st.title("AI Business Analytics & Decision Support Agent")
+
+st.write(
+    "Upload your business data to analyze it "
+    "and generate useful business insights."
+)
+
+uploaded_file = st.file_uploader(
+    "Upload your business CSV file",
+    type=["csv"]
+)
+
+if uploaded_file is not None:
+
+    data = pd.read_csv(uploaded_file)
+
+    st.subheader("Business Data")
+    st.dataframe(data)
+
+    st.subheader("Basic Statistics")
+    st.write(data.describe())
+
+    # Business KPI calculations
+    st.subheader("Business KPIs")
+
+    required_columns = [
+        "OrderID",
+        "Price",
+        "Cost"
+    ]
+
+    if all(column in data.columns for column in required_columns):
+
+        data["Price"] = pd.to_numeric(
+            data["Price"], errors="coerce"
+        )
+
+        data["Cost"] = pd.to_numeric(
+            data["Cost"], errors="coerce"
+        )
+
+        total_revenue = data["Price"].sum()
+        total_cost = data["Cost"].sum()
+
+        total_profit = total_revenue - total_cost
+
+        total_orders = data["OrderID"].nunique()
+
+        profit_margin = (
+            (total_profit / total_revenue) * 100
+            if total_revenue != 0
+            else 0
+        )
+
+        # Display KPI cards
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Total Revenue",
+            f"{total_revenue:,.2f}"
+        )
+
+        col2.metric(
+            "Total Cost",
+            f"{total_cost:,.2f}"
+        )
+
+        col3, col4 = st.columns(2)
+
+        col3.metric(
+            "Total Profit",
+            f"{total_profit:,.2f}"
+        )
+
+        col4.metric(
+            "Total Orders",
+            f"{total_orders:,}"
+        )
+
+        st.metric(
+            "Profit Margin",
+            f"{profit_margin:.2f}%"
+        )
+
+        # ADD THE CHART CODE HERE
+        
+        # Business Data Visualization
+        st.subheader("Business Data Visualization")
+
+        # Revenue by Product
+        if "Product" in data.columns:
+
+            product_revenue = (
+                data.groupby("Product", as_index=False)["Price"]
+                .sum()
+                .rename(columns={"Price": "Revenue"})
+                .sort_values("Revenue", ascending=False)
+            )
+
+            st.write("Revenue by Product")
+
+            product_chart = alt.Chart(product_revenue).mark_bar().encode(
+                x=alt.X("Revenue:Q", title="Revenue"),
+                y=alt.Y("Product:N", sort="-x", title="Product"),
+                tooltip=["Product", "Revenue"]
+            )
+
+            st.altair_chart(product_chart, use_container_width=True)
+
+        # Revenue by Region
+        if "Region" in data.columns:
+
+            region_revenue = (
+                data.groupby("Region", as_index=False)["Price"]
+                .sum()
+                .rename(columns={"Price": "Revenue"})
+                .sort_values("Revenue", ascending=False)
+            )
+
+            st.write("Revenue by Region")
+
+            region_chart = alt.Chart(region_revenue).mark_bar().encode(
+                x=alt.X("Revenue:Q", title="Revenue"),
+                y=alt.Y("Region:N", sort="-x", title="Region"),
+                tooltip=["Region", "Revenue"]
+            )
+
+            st.altair_chart(region_chart, use_container_width=True)
+
+        # Revenue by Sales Channel
+        if "SalesChannel" in data.columns:
+
+            channel_revenue = (
+                data.groupby("SalesChannel", as_index=False)["Price"]
+                .sum()
+                .rename(columns={"Price": "Revenue"})
+                .sort_values("Revenue", ascending=False)
+            )
+
+            st.write("Revenue by Sales Channel")
+
+            channel_chart = alt.Chart(channel_revenue).mark_bar().encode(
+                x=alt.X("Revenue:Q", title="Revenue"),
+                y=alt.Y("SalesChannel:N", sort="-x", title="Sales Channel"),
+                tooltip=["SalesChannel", "Revenue"]
+            )
+
+            st.altair_chart(channel_chart, use_container_width=True)
+
+        # Profit by Region
+        if "Region" in data.columns:
+
+            data["Profit"] = data["Price"] - data["Cost"]
+
+            region_profit = (
+                data.groupby("Region", as_index=False)["Profit"]
+                .sum()
+                .sort_values("Profit", ascending=False)
+            )
+
+            st.subheader("Profit Analysis")
+            st.write("Profit by Region")
+
+            profit_chart = alt.Chart(region_profit).mark_bar().encode(
+                x=alt.X("Profit:Q", title="Profit"),
+                y=alt.Y("Region:N", sort="-x", title="Region"),
+                tooltip=["Region", "Profit"]
+            )
+
+            st.altair_chart(profit_chart, use_container_width=True)
+
+
+
+    else:
+        st.warning(
+            "Your CSV file must contain OrderID, "
+            "Price, and Cost columns."
+        )
