@@ -174,10 +174,36 @@ if uploaded_file is not None:
 
             st.altair_chart(profit_chart, use_container_width=True)
 
+        # Business Insights
+        st.subheader("Business Insights")
 
+        # Calculate profit
+        data["Profit"] = data["Price"] - data["Cost"]
+
+        # Most Profitable Region
+        if "Region" in data.columns:
+
+            profit_by_region = data.groupby("Region")["Profit"].sum()
+
+            best_region = profit_by_region.idxmax()
+            highest_profit = profit_by_region.max()
+
+            st.write("**Most Profitable Region:**", best_region)
+            st.write("**Profit from this Region:**", f"{highest_profit:,.2f}")
+
+        # Best Sales Channel
+        if "SalesChannel" in data.columns:
+
+            revenue_by_channel = data.groupby("SalesChannel")["Price"].sum()
+
+            best_channel = revenue_by_channel.idxmax()
+            highest_revenue = revenue_by_channel.max()
+
+            st.write("**Best Sales Channel:**", best_channel)
+            st.write("**Revenue from this Channel:**", f"{highest_revenue:,.2f}")
 
     else:
         st.warning(
-            "Your CSV file must contain OrderID, "
-            "Price, and Cost columns."
+            "Your CSV file must contain OrderID, Price, and Cost columns."
         )
+
