@@ -201,6 +201,42 @@ if uploaded_file is not None:
 
             st.write("**Best Sales Channel:**", best_channel)
             st.write("**Revenue from this Channel:**", f"{highest_revenue:,.2f}")
+        
+        # AI Business Recommendations
+        st.subheader("AI Business Recommendations")
+
+        if "Region" in data.columns and "Profit" in data.columns:
+
+            region_profit = data.groupby("Region")["Profit"].sum()
+
+            best_region = region_profit.idxmax()
+            worst_region = region_profit.idxmin()
+
+            st.write(
+                f"Your highest profit comes from the {best_region} region."
+            )
+
+            st.write(
+                f"The {worst_region} region has the lowest profit."
+            )
+
+            st.info(
+                "Recommendation: Analyze the sales and costs in the "
+                f"{worst_region} region to identify opportunities "
+                "to improve profitability."
+            )
+
+        if "SalesChannel" in data.columns and "Price" in data.columns:
+
+            channel_revenue = data.groupby("SalesChannel")["Price"].sum()
+
+            best_channel = channel_revenue.idxmax()
+
+            st.success(
+                f"Recommendation: Focus on the {best_channel} "
+                "sales channel because it generates the highest revenue."
+            )
+
 
     else:
         st.warning(
