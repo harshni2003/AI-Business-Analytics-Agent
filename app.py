@@ -2,6 +2,7 @@
 import streamlit as st
 import pandas as pd
 import altair as alt
+from ai_assistant import ask_business_question
 
 st.title("AI Business Analytics & Decision Support Agent")
 
@@ -242,4 +243,46 @@ if uploaded_file is not None:
         st.warning(
             "Your CSV file must contain OrderID, Price, and Cost columns."
         )
+    # AI Business Assistant
 
+    st.subheader("🤖 AI Business Assistant")
+
+    st.write(
+        "Ask questions about your uploaded business data."
+    )
+
+    question = st.text_input(
+        "Enter your business question:"
+    )
+
+    if st.button("Ask AI"):
+
+        if question:
+
+            # Prepare business data summary
+            business_summary = data.describe().to_string()
+
+            # Add revenue by region
+            revenue_by_region = (
+                data.groupby("Region")["Price"]
+                .sum()
+                .to_string()
+            )
+
+            business_summary += (
+                "\n\nRevenue by Region:\n"
+                + revenue_by_region
+            )
+
+            # Ask the AI
+            answer = ask_business_question(
+                question,
+                business_summary
+            )
+
+            # Display AI response
+            st.subheader("AI Answer")
+            st.write(answer)
+
+        else:
+            st.warning("Please enter a question.")
