@@ -100,6 +100,7 @@ st.set_page_config(
     page_title="AI Business Analytics",
     page_icon="📊",
     layout="wide"
+
 )
 st.html("""
 <div style="
@@ -131,6 +132,7 @@ st.write(
     "and generate useful business insights."
 )
 
+
 uploaded_file = st.file_uploader(
     "Upload your business CSV file",
     type=["csv"]
@@ -147,71 +149,117 @@ if uploaded_file is not None:
     st.write(data.describe())
 
     # Business KPI calculations
-    st.subheader("Business KPIs")
-
     required_columns = [
         "OrderID",
         "Price",
-        "Cost"
+        "Cost",
+        "Quantity"
     ]
 
     if all(column in data.columns for column in required_columns):
 
-        data["Price"] = pd.to_numeric(
-            data["Price"], errors="coerce"
+        # Convert columns into numeric values
+        for column in ["Price", "Cost", "Quantity"]:
+            data[column] = pd.to_numeric(
+                data[column], errors="coerce"
+            ).fillna(0)
+
+        # Calculate business metrics
+        data["Revenue"] = data["Price"] * data["Quantity"]
+        data["Profit"] = (
+            (data["Price"] - data["Cost"]) * data["Quantity"]
         )
+        data["TotalCost"] = data["Cost"] * data["Quantity"]
 
-        data["Cost"] = pd.to_numeric(
-            data["Cost"], errors="coerce"
-        )
-
-        total_revenue = data["Price"].sum()
-        total_cost = data["Cost"].sum()
-
-        total_profit = total_revenue - total_cost
+        total_revenue = data["Revenue"].sum()
+        total_cost = data["TotalCost"].sum()
+        total_profit = data["Profit"].sum()
 
         total_orders = data["OrderID"].nunique()
+        total_quantity = data["Quantity"].sum()
 
         profit_margin = (
             (total_profit / total_revenue) * 100
-            if total_revenue != 0
-            else 0
+            if total_revenue != 0 else 0
         )
 
-        # Business KPI Dashboard
+        average_order_value = (
+            total_revenue / total_orders
+            if total_orders > 0 else 0
+        )
 
+        revenue_per_unit = (
+            total_revenue / total_quantity
+            if total_quantity > 0 else 0
+        )
+
+        profit_per_order = (
+            total_profit / total_orders
+            if total_orders > 0 else 0
+        )
+
+        # Best performing region
+        if "Region" in data.columns:
+            profit_by_region = data.groupby("Region")["Profit"].sum()
+            best_region = (
+                profit_by_region.idxmax()
+                if not profit_by_region.empty else "N/A"
+            )
+        else:
+            best_region = "N/A"
+
+        # Business Performance
         st.subheader("📈 Business Performance")
+
         col1, col2, col3, col4, col5 = st.columns(5)
 
         with col1:
-            st.metric(
-                label="💰 Total Revenue",
-                value=f"{total_revenue:,.2f}"
-            )
+            st.metric("💰 Total Revenue", f"₹{total_revenue:,.2f}")
 
         with col2:
-            st.metric(
-                label="💸 Total Cost",
-                value=f"{total_cost:,.2f}"
-            )
+            st.metric("💸 Total Cost", f"₹{total_cost:,.2f}")
 
         with col3:
-            st.metric(
-                label="📊 Total Profit",
-                value=f"{total_profit:,.2f}"
-            )
+            st.metric("📊 Total Profit", f"₹{total_profit:,.2f}")
 
         with col4:
-            st.metric(
-                label="📦 Total Orders",
-                value=f"{total_orders:,}"
-            )
+            st.metric("📦 Total Orders", f"{total_orders:,}")
 
         with col5:
+            st.metric("📈 Profit Margin", f"{profit_margin:.2f}%")
+
+        # Advanced Business Insights
+        st.subheader("🚀 Advanced Business Insights")
+
+        col6, col7, col8, col9 = st.columns(4)
+
+        with col6:
             st.metric(
-                label="📈 Profit Margin",
-                value=f"{profit_margin:.2f}%"
-    )
+                "Average Order Value",
+                f"₹{average_order_value:,.2f}"
+            )
+
+        with col7:
+            st.metric(
+                "Revenue per Unit",
+                f"₹{revenue_per_unit:,.2f}"
+            )
+
+        with col8:
+            st.metric(
+                "Profit per Order",
+                f"₹{profit_per_order:,.2f}"
+            )
+
+        with col9:
+            st.metric("Best Performing Region", str(best_region))
+
+    else:
+        st.warning(
+            "Your CSV file must contain OrderID, Price, Cost, "
+            "and Quantity columns."
+        )
+
 
         # ADD THE CHART CODE HERE
         
@@ -422,7 +470,11 @@ if uploaded_file is not None:
         st.warning(
             "Your CSV file must contain OrderID, Price, and Cost columns."
         )
-    # AI Business Assistant
+    
+
+    # ==========================================
+    # AI BUSINESS ASSISTANT
+    # ==========================================
 
     st.subheader("🤖 AI Business Assistant")
 
@@ -431,8 +483,7 @@ if uploaded_file is not None:
         st.markdown("### Ask your business data")
 
         st.caption(
-            "Get answers and insights from your uploaded dataset "
-            "using AI."
+            "Get answers and insights from your uploaded dataset using AI."
         )
 
         # Prepare business data summary
@@ -441,10 +492,10 @@ if uploaded_file is not None:
         ).to_string()
 
         # Revenue by Region
-        if "Region" in data.columns and "Price" in data.columns:
+        if "Region" in data.columns:
 
             revenue_by_region = (
-                data.groupby("Region")["Price"]
+                data.groupby("Region")["Revenue"]
                 .sum()
                 .to_string()
             )
@@ -455,20 +506,11 @@ if uploaded_file is not None:
             )
 
         # Profit by Region
-        if (
-            "Region" in data.columns
-            and "Price" in data.columns
-            and "Cost" in data.columns
-        ):
+        if "Region" in data.columns:
 
             profit_by_region = (
-                data.groupby("Region")
-                .apply(
-                    lambda group: (
-                        group["Price"] - group["Cost"]
-                    ).sum(),
-                    include_groups=False
-                )
+                data.groupby("Region")["Profit"]
+                .sum()
                 .to_string()
             )
 
@@ -477,41 +519,35 @@ if uploaded_file is not None:
                 + profit_by_region
             )
 
-        # Store chat history
+        # Chat history
         if "chat_history" not in st.session_state:
             st.session_state.chat_history = []
 
         # Display previous messages
         for message in st.session_state.chat_history:
-
             with st.chat_message(message["role"]):
                 st.markdown(message["content"])
 
-        # Chat input
+        # Ask question
         question = st.chat_input(
             "Ask something about your business..."
         )
 
         if question:
 
-            # Show user question
-            st.session_state.chat_history.append(
-                {
-                    "role": "user",
-                    "content": question
-                }
-            )
+            st.session_state.chat_history.append({
+                "role": "user",
+                "content": question
+            })
 
             with st.chat_message("user"):
                 st.markdown(question)
 
-            # Generate AI response
             with st.chat_message("assistant"):
 
                 with st.spinner("Analyzing your business data..."):
 
                     try:
-
                         answer = ask_business_question(
                             question,
                             business_summary
@@ -519,12 +555,10 @@ if uploaded_file is not None:
 
                         st.markdown(answer)
 
-                        st.session_state.chat_history.append(
-                            {
-                                "role": "assistant",
-                                "content": answer
-                            }
-                        )
+                        st.session_state.chat_history.append({
+                            "role": "assistant",
+                            "content": answer
+                        })
 
                     except Exception as e:
 
@@ -535,6 +569,6 @@ if uploaded_file is not None:
 
                         st.caption(str(e))
 
-        else:
-            st.warning("Please enter a question.")
+
+
         
